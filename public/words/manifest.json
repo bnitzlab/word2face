@@ -1,0 +1,20 @@
+{
+  "model": "Google News Word2Vec",
+  "source": "https://huggingface.co/small-text/word2vec-google-news-300/tree/db1c0ec90f4f3a288234eb310fcc133462c3a310",
+  "originalProject": "https://code.google.com/archive/p/word2vec/",
+  "licenseFile": "LICENSE.txt",
+  "wordCount": 50000,
+  "dimensions": 300,
+  "controls": 170,
+  "vocabulary": "First 50,000 lowercase ASCII single-word entries in source order, including internal hyphens and apostrophes.",
+  "projection": "L2-normalize each embedding, center across the vocabulary, project onto the top 170 principal components, orient each component's largest-magnitude loading positively.",
+  "controlScale": "Scale by the 95th percentile of absolute PCA scores pooled over all 50,000 words and all 170 components, clip to [-1,1], multiply by 127, and round to signed int8.",
+  "scale": 0.12983117736451633,
+  "varianceRetained": 0.7751615645391824,
+  "format": "words.json indexes the rows of controls.bin; each row has 170 signed bytes (divide by 127).",
+  "wordsSha256": "0a31abf0d738c5972a5f0ee767bdf019ec3953847fe9ddea2dc3296dada2f169",
+  "controlsSha256": "10588a2b427d3840aa10f04ac14313dbe59af51b19ae35ce8d397b44e760abca",
+  "neighborsPerWord": 10,
+  "neighborsFormat": "neighbors.bin stores ten little-endian uint16 vocabulary indices per word, ranked by cosine similarity of the original 300-dimensional embeddings within this vocabulary. The query word is excluded and ties use vocabulary order.",
+  "neighborsSha256": "f4ee1f35479b5e88aaa8bc136b8162a2eed1f144bd40613dd2bb8466710f6278"
+}

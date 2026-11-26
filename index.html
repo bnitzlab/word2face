@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0b0e0b">
+  <title>word2face</title>
+</head>
+<body>
+  <header class="mast"><h1>word2face</h1></header>
+  <main class="board" aria-label="Portraits"></main>
+
+  <template id="slot-template">
+    <section class="slot">
+      <button class="add" type="button" aria-haspopup="dialog"><span aria-hidden="true"></span></button>
+      <div class="portrait" hidden>
+        <canvas role="img"></canvas>
+        <button class="word" type="button" aria-haspopup="dialog"></button>
+        <button class="remove icon-button" type="button">×</button>
+      </div>
+    </section>
+  </template>
+
+  <dialog class="picker" aria-label="Word options">
+    <header class="picker-header">
+      <button class="back icon-button" type="button" aria-label="Back" hidden>←</button>
+      <h2 hidden></h2>
+      <button class="close icon-button" type="button" aria-label="Close picker">×</button>
+    </header>
+    <div class="choices" hidden>
+      <button class="menu-option enter-choice" type="button">Enter a word</button>
+      <button class="menu-option neighbor-choice" type="button">Choose a neighbour of</button>
+    </div>
+    <form class="entry" hidden>
+      <div class="entry-line">
+        <input class="word-input" aria-label="Word" aria-describedby="entry-status" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="go" required>
+        <button class="submit-word" type="submit" aria-label="Add word">↵</button>
+      </div>
+    </form>
+    <div class="source-list" hidden></div>
+    <div class="neighbor-list" hidden></div>
+    <p class="status" id="entry-status" role="status"></p>
+  </dialog>
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>
