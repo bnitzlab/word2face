@@ -3,7 +3,7 @@
   src: url("/fonts/intel-one-mono/IntelOneMono-Regular.woff2") format("woff2");
   font-style: normal;
   font-weight: 400;
-  font-display: swap;
+  font-display: block;
 }
 
 :root {
@@ -98,7 +98,8 @@ button:focus-visible, .mast a:focus-visible { outline: 1px solid var(--accent); 
 .picker .back { left: 7px; }
 .picker .close { right: 7px; }
 .picker .back[hidden] ~ .close { right: 50%; transform: translateX(50%); }
-.entry, .transform-entry, .choices, .source-list, .neighbor-list { width: min(100%, 16em); }
+.entry, .transform-entry, .source-list, .neighbor-list { width: min(100%, 16em); }
+.choices { width: max-content; max-width: 100%; }
 .entry { display: flex; align-items: center; gap: 4px; border-bottom: 1px solid var(--text); }
 .word-input {
   min-width: 0; width: 100%; padding: 6px 0; background: transparent; border: 0; border-radius: 0;

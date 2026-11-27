@@ -1,4 +1,3 @@
-import './style.css';
 import { loadModel } from './gnm-deform.js';
 import { getNeighbors, lookupWord } from './words.js';
 
