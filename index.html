@@ -7,38 +7,53 @@
   <title>word2face</title>
 </head>
 <body>
-  <header class="mast"><h1>word2face</h1></header>
+  <header class="mast">
+    <h1>word2face</h1>
+    <a class="repo-link" href="https://github.com/bnitz-lab/word2face" aria-label="Word2Face on GitHub">
+      <svg width="20" height="20" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+        <path d="M6.766 11.328c-2.063-.25-3.516-1.734-3.516-3.656 0-.781.281-1.625.75-2.188-.203-.515-.172-1.609.063-2.062.625-.078 1.468.25 1.968.703.594-.187 1.219-.281 1.985-.281.765 0 1.39.094 1.953.265.484-.437 1.344-.765 1.969-.687.218.422.25 1.515.046 2.047.5.593.766 1.39.766 2.203 0 1.922-1.453 3.375-3.547 3.64.531.344.89 1.094.89 1.954v1.625c0 .468.391.734.86.547C13.781 14.359 16 11.53 16 8.03 16 3.61 12.406 0 7.984 0 3.563 0 0 3.61 0 8.031a7.88 7.88 0 0 0 5.172 7.422c.422.156.828-.125.828-.547v-1.25c-.219.094-.5.156-.75.156-1.031 0-1.64-.562-2.078-1.609-.172-.422-.36-.672-.719-.719-.187-.015-.25-.093-.25-.187 0-.188.313-.328.625-.328.453 0 .844.281 1.25.86.313.452.64.655 1.031.655s.641-.14 1-.5c.266-.265.47-.5.657-.656"/>
+      </svg>
+    </a>
+    <a class="mast-about" href="./about.html">about</a>
+  </header>
   <main class="board" aria-label="Portraits"></main>
 
   <template id="slot-template">
     <section class="slot">
       <button class="add" type="button" aria-haspopup="dialog"><span aria-hidden="true"></span></button>
       <div class="portrait" hidden>
-        <canvas role="img"></canvas>
-        <button class="word" type="button" aria-haspopup="dialog"></button>
+        <canvas role="img" tabindex="-1"></canvas>
+        <div class="portrait-heading">
+          <span class="word"></span>
+          <button class="replay icon-button" type="button" aria-label="Replay transformation" hidden>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10a8 8 0 1 1 1 7M4 4v6h6"/></svg>
+          </button>
+        </div>
         <button class="remove icon-button" type="button">×</button>
       </div>
     </section>
   </template>
 
   <dialog class="picker" aria-label="Word options">
-    <header class="picker-header">
-      <button class="back icon-button" type="button" aria-label="Back" hidden>←</button>
-      <h2 hidden></h2>
-      <button class="close icon-button" type="button" aria-label="Close picker">×</button>
-    </header>
+    <button class="back icon-button" type="button" aria-label="Back" hidden>←</button>
+    <button class="close icon-button" type="button" aria-label="Close picker">×</button>
     <div class="choices" hidden>
       <button class="menu-option enter-choice" type="button">Enter a word</button>
-      <button class="menu-option neighbor-choice" type="button">Choose a neighbour of</button>
+      <button class="menu-option neighbor-choice" type="button" disabled>Choose a neighbour of</button>
+      <button class="menu-option transform-choice" type="button">From x to y</button>
     </div>
-    <form class="entry" hidden>
-      <div class="entry-line">
-        <input class="word-input" aria-label="Word" aria-describedby="entry-status" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="go" required>
-        <button class="submit-word" type="submit" aria-label="Add word">↵</button>
-      </div>
+    <form class="entry" novalidate hidden>
+      <input class="word-input" aria-label="Word" aria-describedby="entry-status" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="go" required>
+      <button class="submit-word" type="submit" aria-label="Add word">↵</button>
     </form>
     <div class="source-list" hidden></div>
     <div class="neighbor-list" hidden></div>
+    <form class="transform-entry" novalidate hidden>
+      <input class="word-input" name="from" type="text" aria-label="From" aria-describedby="entry-status" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="next" required>
+      <span aria-hidden="true">→</span>
+      <input class="word-input" name="to" type="text" aria-label="To" aria-describedby="entry-status" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="go" required>
+      <button class="submit-word" type="submit" aria-label="Create transformation">↵</button>
+    </form>
     <p class="status" id="entry-status" role="status"></p>
   </dialog>
   <script type="module" src="./src/main.js"></script>

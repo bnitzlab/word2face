@@ -65,12 +65,7 @@ def build(source, output):
             "scales": append(scales, "<f4"),
             "basis": append(np.rint(directions / scales[:, None, None]), "<i2"),
         }
-        controls = [
-            dict(id=name, label=f"Head {i:03d}", group="Head shape", min=-3, max=3, step=0.01)
-            for i, name in enumerate(names)
-        ]
-        manifest = dict(version="3.0", controls=controls, groups=groups,
-                        arrays=arrays, bytes=len(payload))
+        manifest = dict(version="3.0", groups=groups, arrays=arrays, bytes=len(payload))
     (output / "head.json").write_text(json.dumps(manifest, separators=(",", ":")) + "\n")
     (output / "head.bin.gz").write_bytes(gzip.compress(payload, compresslevel=6, mtime=0))
 

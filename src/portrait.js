@@ -16,7 +16,6 @@ const MORPH_MS = 2600;
 
 export function createPortrait(canvas, model) {
   const renderer = new WebGLRenderer({ canvas, alpha: true, antialias: true });
-  renderer.setClearColor(0x000000, 0);
 
   const geometry = new BufferGeometry();
   const positions = new BufferAttribute(model.restPositions.slice(), 3);
@@ -30,7 +29,6 @@ export function createPortrait(canvas, model) {
       ...(name === 'eyeExterior' && { transparent: true, opacity: 0.06, depthWrite: false }),
     });
   });
-  geometry.computeVertexNormals();
   geometry.computeBoundingBox();
   const mesh = new Mesh(geometry, materials);
   mesh.frustumCulled = false;
@@ -42,7 +40,7 @@ export function createPortrait(canvas, model) {
   const scene = new Scene();
   scene.add(mesh, key, rim, new HemisphereLight(0xffffff, 0x61615e, 0.7));
 
-  // Frame the face from the rest mesh so edits, including translations, stay visible.
+  // Use the rest mesh to keep the framing consistent across words.
   const { min, max } = geometry.boundingBox;
   const headHeight = (max.y - min.y) * 0.78;
   const headWidth = (max.x - min.x) * 0.8;
@@ -68,7 +66,6 @@ export function createPortrait(canvas, model) {
       const t = reducedMotion.matches ? 1 : MathUtils.clamp((now - morph.startedAt - SOURCE_HOLD_MS) / MORPH_MS, 0, 1);
       if (t === 1) {
         positions.array.set(morph.to);
-        morph.onFinish?.();
         morph = null;
       } else if (t > 0) {
         const mix = t * t * (3 - 2 * t);
@@ -103,7 +100,7 @@ export function createPortrait(canvas, model) {
   invalidate();
 
   return {
-    update(values, fromValues, onFinish) {
+    update(values, fromValues) {
       morph = null;
       if (fromValues && !reducedMotion.matches) {
         // The head model is linear, so blending its two meshes also blends all 170 shape weights.
@@ -111,10 +108,9 @@ export function createPortrait(canvas, model) {
         const from = positions.array.slice();
         const to = new Float32Array(from.length);
         deform(values, to);
-        morph = { from, to, startedAt: null, onFinish };
+        morph = { from, to, startedAt: null };
       } else {
         deform(values, positions.array);
-        onFinish?.();
       }
       positions.needsUpdate = true;
       invalidate();

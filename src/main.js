@@ -4,15 +4,17 @@ import { getNeighbors, lookupWord } from './words.js';
 const board = document.querySelector('.board');
 const template = document.querySelector('#slot-template');
 const picker = document.querySelector('.picker');
-const heading = picker.querySelector('h2');
-const form = picker.querySelector('form');
+const form = picker.querySelector('.entry');
 const input = form.querySelector('input');
-const submit = form.querySelector('button');
+const transformForm = picker.querySelector('.transform-entry');
+const fromInput = transformForm.elements.namedItem('from');
+const toInput = transformForm.elements.namedItem('to');
 const status = picker.querySelector('.status');
 const back = picker.querySelector('.back');
 const choices = picker.querySelector('.choices');
 const enterChoice = choices.querySelector('.enter-choice');
 const neighborChoice = choices.querySelector('.neighbor-choice');
+const transformChoice = choices.querySelector('.transform-choice');
 const sources = picker.querySelector('.source-list');
 const neighbors = picker.querySelector('.neighbor-list');
 
@@ -23,15 +25,17 @@ const slots = Array.from({ length: 4 }, (_, index) => {
     add: element.querySelector('.add'),
     portrait: element.querySelector('.portrait'),
     label: element.querySelector('.word'),
+    replay: element.querySelector('.replay'),
     remove: element.querySelector('.remove'),
     canvas: element.querySelector('canvas'),
     renderer: null,
-    word: '',
+    source: null,
+    target: null,
   };
   element.setAttribute('aria-label', 'Portrait slot ' + (index + 1));
   slot.add.setAttribute('aria-label', 'Add a word to slot ' + (index + 1));
   slot.add.addEventListener('click', () => openPicker(slot));
-  slot.label.addEventListener('click', () => openPicker(slot));
+  slot.replay.addEventListener('click', () => playPortrait(slot));
   slot.remove.addEventListener('click', () => clearSlot(slot));
   board.append(element);
   return slot;
@@ -39,8 +43,11 @@ const slots = Array.from({ length: 4 }, (_, index) => {
 
 let activeSlot = null;
 let selectionVersion = 0;
-let placedWords = [];
-let selectedSource = '';
+let neighborSource = '';
+
+function playPortrait(slot) {
+  slot.renderer.update(slot.target.weights, slot.source?.weights);
+}
 
 function clearSlot(slot) {
   if (picker.open) closePicker();
@@ -49,7 +56,8 @@ function clearSlot(slot) {
   const freshCanvas = template.content.querySelector('canvas').cloneNode();
   slot.canvas.replaceWith(freshCanvas);
   slot.canvas = freshCanvas;
-  slot.word = '';
+  slot.source = null;
+  slot.target = null;
   slot.label.textContent = '';
   slot.portrait.hidden = true;
   slot.add.hidden = false;
@@ -60,31 +68,33 @@ function resetEntry() {
   selectionVersion++;
   status.textContent = '';
   status.classList.remove('error');
-  input.removeAttribute('aria-invalid');
+  for (const field of [input, fromInput, toInput]) field.removeAttribute('aria-invalid');
+}
+
+function showError(error) {
+  status.classList.add('error');
+  status.textContent = error.message;
 }
 
 function wordButton(word) {
   const button = document.createElement('button');
   button.type = 'button';
   button.className = 'word-option';
-  button.dataset.word = word;
   button.textContent = word;
   return button;
 }
 
-function showPanel(panel, title, focus) {
+function showPanel(panel, label, focus) {
   resetEntry();
-  for (const item of [choices, form, sources, neighbors]) item.hidden = item !== panel;
-  back.hidden = panel === choices || !placedWords.length;
-  heading.textContent = title;
-  heading.hidden = !title;
-  picker.setAttribute('aria-label', title || 'Word options');
+  for (const item of [choices, form, sources, neighbors, transformForm]) item.hidden = item !== panel;
+  back.hidden = panel === choices;
+  picker.setAttribute('aria-label', label);
   if (!picker.open) picker.show();
   focus.focus();
 }
 
 function showChoices(focus = enterChoice) {
-  showPanel(choices, '', focus);
+  showPanel(choices, 'Word options', focus);
 }
 
 function showEntry() {
@@ -92,13 +102,14 @@ function showEntry() {
 }
 
 function chooseSource() {
-  sources.replaceChildren(...placedWords.map(wordButton));
-  const previous = Array.from(sources.children).find(button => button.dataset.word === selectedSource);
+  const words = [...new Set(slots.filter(slot => slot.target).map(slot => slot.target.word))];
+  sources.replaceChildren(...words.map(wordButton));
+  const previous = Array.from(sources.children).find(button => button.textContent === neighborSource);
   showPanel(sources, neighborChoice.textContent, previous || sources.firstElementChild);
 }
 
 async function showNeighbors(source) {
-  selectedSource = source;
+  neighborSource = source;
   neighbors.replaceChildren();
   showPanel(neighbors, 'Neighbours of ' + source, back);
   const version = selectionVersion;
@@ -111,10 +122,7 @@ async function showNeighbors(source) {
     status.textContent = '';
     if (document.activeElement === back) neighbors.firstElementChild?.focus();
   } catch (error) {
-    if (version === selectionVersion) {
-      status.classList.add('error');
-      status.textContent = error.message;
-    }
+    if (version === selectionVersion) showError(error);
   }
 }
 
@@ -122,32 +130,33 @@ function openPicker(slot) {
   if (picker.open) closePicker();
   activeSlot = slot;
   slot.element.append(picker);
-  selectedSource = '';
-  placedWords = [...new Set(slots.map(placed => placed.word).filter(Boolean))];
-  input.value = '';
-  submit.setAttribute('aria-label', slot.word ? 'Set word' : 'Add word');
-  if (placedWords.length) showChoices();
-  else showEntry();
+  neighborSource = '';
+  neighborChoice.disabled = !slots.some(placed => placed.target);
+  form.reset();
+  transformForm.reset();
+  showChoices();
 }
 
-function closePicker() {
+function closePicker(focusTarget = activeSlot.add) {
   selectionVersion++;
-  const slot = activeSlot;
   activeSlot = null;
   picker.close();
-  (slot.word ? slot.label : slot.add).focus();
+  focusTarget.focus();
 }
 
-async function placeWord(text, sourceWord) {
+async function placeWord(targetText, sourceText) {
   resetEntry();
   const version = selectionVersion;
   const slot = activeSlot;
+  const manualPair = !transformForm.hidden;
+  let field = manualPair ? fromInput : null;
   try {
     status.textContent = 'Loading word…';
-    const [{ word, weights }, source] = await Promise.all([
-      lookupWord(text), sourceWord ? lookupWord(sourceWord) : null,
-    ]);
+    const source = sourceText === undefined ? null : await lookupWord(sourceText);
+    field = manualPair ? toInput : form.hidden ? null : input;
+    const target = await lookupWord(targetText);
     if (version !== selectionVersion) return;
+    field = null;
     if (!slot.renderer) {
       status.textContent = 'Loading face…';
       const [{ createPortrait }, { loadModel }] = await Promise.all([
@@ -161,44 +170,57 @@ async function placeWord(text, sourceWord) {
         throw new Error('Could not open the 3D view. Check WebGL in your browser.');
       }
     }
-    slot.label.textContent = word;
     if (source) {
-      const prefix = document.createElement('span');
-      prefix.className = 'morph-source';
-      prefix.textContent = source.word + ' → ';
-      slot.label.prepend(prefix);
+      const from = document.createElement('span');
+      const to = document.createElement('span');
+      from.textContent = source.word;
+      to.textContent = target.word;
+      slot.label.replaceChildren(from, ' → ', to);
+    } else {
+      slot.label.textContent = target.word;
     }
-    slot.renderer.update(weights, source?.weights, () => { slot.label.textContent = word; });
-    slot.word = word;
-    slot.canvas.setAttribute('aria-label', word + ' portrait');
-    slot.label.setAttribute('aria-label', 'Change ' + word);
-    slot.remove.setAttribute('aria-label', 'Remove ' + word);
+    slot.source = source;
+    slot.target = target;
+    playPortrait(slot);
+    slot.replay.hidden = !source;
+    slot.canvas.setAttribute('aria-label', target.word + ' portrait');
+    slot.remove.setAttribute('aria-label', 'Remove ' + target.word);
     slot.add.hidden = true;
     slot.portrait.hidden = false;
-    closePicker();
+    closePicker(slot.canvas);
   } catch (error) {
     if (version !== selectionVersion) return;
-    status.classList.add('error');
-    status.textContent = error.message;
-    if (!form.hidden) {
-      input.setAttribute('aria-invalid', 'true');
-      input.focus();
+    showError(error);
+    if (field) {
+      field.setAttribute('aria-invalid', 'true');
+      field.focus();
     }
   }
 }
 
-form.addEventListener('submit', event => {
+picker.addEventListener('submit', event => {
   event.preventDefault();
-  void placeWord(input.value);
+  const fields = event.target.querySelectorAll('input[required]');
+  const missing = Array.from(fields).find(field => !field.value.trim());
+  if (missing) {
+    resetEntry();
+    missing.focus();
+    return;
+  }
+  if (event.target === transformForm) void placeWord(toInput.value, fromInput.value);
+  else void placeWord(input.value);
 });
-input.addEventListener('input', resetEntry);
+picker.addEventListener('input', resetEntry);
 enterChoice.addEventListener('click', showEntry);
 neighborChoice.addEventListener('click', chooseSource);
+transformChoice.addEventListener('click', () => showPanel(transformForm, 'From x to y', fromInput));
 back.addEventListener('click', () => {
   if (!neighbors.hidden) chooseSource();
-  else showChoices(form.hidden ? neighborChoice : enterChoice);
+  else if (!sources.hidden) showChoices(neighborChoice);
+  else if (!transformForm.hidden) showChoices(transformChoice);
+  else showChoices();
 });
-picker.querySelector('.close').addEventListener('click', closePicker);
+picker.querySelector('.close').addEventListener('click', () => closePicker());
 document.addEventListener('keydown', event => {
   if (event.key !== 'Escape' || !picker.open) return;
   event.preventDefault();
@@ -206,17 +228,18 @@ document.addEventListener('keydown', event => {
 });
 sources.addEventListener('click', event => {
   const button = event.target.closest('button');
-  if (button) void showNeighbors(button.dataset.word);
+  if (button) void showNeighbors(button.textContent);
 });
 neighbors.addEventListener('click', event => {
   const button = event.target.closest('button');
-  if (button) void placeWord(button.dataset.word, selectedSource);
+  if (button) void placeWord(button.textContent);
 });
 
 picker.addEventListener('keydown', event => {
   if (!event.target.matches('.menu-option, .word-option')) return;
   if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return;
   event.preventDefault();
-  const next = event.key === 'ArrowDown' ? event.target.nextElementSibling : event.target.previousElementSibling;
-  next?.focus();
+  const buttons = Array.from(event.target.parentElement.querySelectorAll('button:enabled'));
+  const step = event.key === 'ArrowDown' ? 1 : -1;
+  buttons[buttons.indexOf(event.target) + step]?.focus();
 });

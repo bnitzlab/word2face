@@ -1,9 +1,8 @@
-export function unpackModel(meta, buffer) {
+function unpackModel(meta, buffer) {
   if (buffer.byteLength !== meta.bytes) throw new Error('The head model is incomplete.');
   const view = (Type, [offset, count]) => new Type(buffer, offset, count);
   const { arrays } = meta;
   return {
-    controls: meta.controls,
     groups: meta.groups,
     restPositions: view(Float32Array, arrays.restPositions),
     indices: view(Uint16Array, arrays.indices),
@@ -39,10 +38,8 @@ export function loadModel() {
 }
 
 export function createDeformer(model) {
-  // Each portrait keeps its own accumulated positions. A slider movement applies
-  // one weighted mode to the mesh even after a word initializes all 170 modes.
   const positions = Float64Array.from(model.restPositions);
-  const previous = new Float64Array(model.controls.length);
+  const previous = new Float64Array(model.scales.length);
   return function deform(values, outPositions) {
     if (values.length !== previous.length || outPositions.length !== positions.length) {
       throw new Error('Unexpected head model dimensions.');
