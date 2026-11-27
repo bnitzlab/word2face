@@ -97,7 +97,6 @@ export function createPortrait(canvas, model) {
   const observer = new ResizeObserver(invalidate);
   observer.observe(canvas);
   canvas.addEventListener('webglcontextrestored', invalidate);
-  invalidate();
 
   return {
     update(values, fromValues) {
