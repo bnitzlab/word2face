@@ -1,5 +1,6 @@
 node_modules/
 dist/
 .vite/
+/work/
 __pycache__/
 .DS_Store

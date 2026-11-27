@@ -1,4 +1,5 @@
 import './style.css';
+import { loadModel } from './gnm-deform.js';
 import { getNeighbors, lookupWord } from './words.js';
 
 const board = document.querySelector('.board');
@@ -46,7 +47,7 @@ let selectionVersion = 0;
 let neighborSource = '';
 
 function playPortrait(slot) {
-  slot.renderer.update(slot.target.weights, slot.source?.weights);
+  slot.renderer.update(slot.target, slot.source);
 }
 
 function clearSlot(slot) {
@@ -95,10 +96,6 @@ function showPanel(panel, label, focus) {
 
 function showChoices(focus = enterChoice) {
   showPanel(choices, 'Word options', focus);
-}
-
-function showEntry() {
-  showPanel(form, 'Enter a word', input);
 }
 
 function chooseSource() {
@@ -159,10 +156,7 @@ async function placeWord(targetText, sourceText) {
     field = null;
     if (!slot.renderer) {
       status.textContent = 'Loading face…';
-      const [{ createPortrait }, { loadModel }] = await Promise.all([
-        import('./portrait.js'), import('./gnm-deform.js'),
-      ]);
-      const model = await loadModel();
+      const [{ createPortrait }, model] = await Promise.all([import('./portrait.js'), loadModel()]);
       if (version !== selectionVersion) return;
       try {
         slot.renderer = createPortrait(slot.canvas, model);
@@ -211,7 +205,7 @@ picker.addEventListener('submit', event => {
   else void placeWord(input.value);
 });
 picker.addEventListener('input', resetEntry);
-enterChoice.addEventListener('click', showEntry);
+enterChoice.addEventListener('click', () => showPanel(form, 'Enter a word', input));
 neighborChoice.addEventListener('click', chooseSource);
 transformChoice.addEventListener('click', () => showPanel(transformForm, 'From x to y', fromInput));
 back.addEventListener('click', () => {

@@ -14,6 +14,46 @@ const surfaceColors = {
 const SOURCE_HOLD_MS = 250;
 const MORPH_MS = 2600;
 
+function controlWeight(score, cutoff) {
+  return 2.5 * MathUtils.clamp(score / cutoff, -1, 1);
+}
+
+function headWeights({ scores, cutoffs }) {
+  return Float32Array.from(scores, (score, axis) => controlWeight(score, cutoffs[axis]));
+}
+
+export function createHeadMorph(source, target, deform, positions) {
+  const { cutoffs } = target;
+  const weights = headWeights(source);
+  const linearEnd = headWeights(target);
+  const clippedAxes = [];
+
+  // Axes with both endpoints in range stay linear. Cache their combined displacement.
+  for (let i = 0; i < weights.length; i++) {
+    if (Math.abs(source.scores[i]) > cutoffs[i] || Math.abs(target.scores[i]) > cutoffs[i]) {
+      clippedAxes.push(i);
+      linearEnd[i] = weights[i];
+    }
+  }
+  const linearDelta = new Float32Array(positions.length);
+  deform(linearEnd, linearDelta);
+  deform(weights, positions);
+  for (let i = 0; i < positions.length; i++) linearDelta[i] -= positions[i];
+
+  return function sample(fraction) {
+    if (fraction === 1) {
+      return deform(headWeights(target), positions);
+    }
+    // The projection is affine. Interpolate scores first, then clip each control.
+    for (const axis of clippedAxes) {
+      const score = MathUtils.lerp(source.scores[axis], target.scores[axis], fraction);
+      weights[axis] = controlWeight(score, cutoffs[axis]);
+    }
+    deform(weights, positions);
+    for (let i = 0; i < positions.length; i++) positions[i] += fraction * linearDelta[i];
+  };
+}
+
 export function createPortrait(canvas, model) {
   const renderer = new WebGLRenderer({ canvas, alpha: true, antialias: true });
 
@@ -64,16 +104,11 @@ export function createPortrait(canvas, model) {
     if (!width || !height || disposed) return;
     if (morph && morph.startedAt !== null) {
       const t = reducedMotion.matches ? 1 : MathUtils.clamp((now - morph.startedAt - SOURCE_HOLD_MS) / MORPH_MS, 0, 1);
-      if (t === 1) {
-        positions.array.set(morph.to);
-        morph = null;
-      } else if (t > 0) {
-        const mix = t * t * (3 - 2 * t);
-        for (let i = 0; i < positions.array.length; i++) {
-          positions.array[i] = morph.from[i] + (morph.to[i] - morph.from[i]) * mix;
-        }
+      if (t > 0) {
+        morph.sample(t * t * (3 - 2 * t));
+        positions.needsUpdate = true;
+        if (t === 1) morph = null;
       }
-      positions.needsUpdate = true;
     }
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
     if (renderer.getPixelRatio() !== dpr) renderer.setPixelRatio(dpr);
@@ -99,17 +134,12 @@ export function createPortrait(canvas, model) {
   canvas.addEventListener('webglcontextrestored', invalidate);
 
   return {
-    update(values, fromValues) {
+    update(target, source) {
       morph = null;
-      if (fromValues && !reducedMotion.matches) {
-        // The head model is linear, so blending its two meshes also blends all 170 shape weights.
-        deform(fromValues, positions.array);
-        const from = positions.array.slice();
-        const to = new Float32Array(from.length);
-        deform(values, to);
-        morph = { from, to, startedAt: null };
+      if (source && !reducedMotion.matches) {
+        morph = { sample: createHeadMorph(source, target, deform, positions.array), startedAt: null };
       } else {
-        deform(values, positions.array);
+        deform(headWeights(target), positions.array);
       }
       positions.needsUpdate = true;
       invalidate();

@@ -1,32 +1,53 @@
 const HEAD_COMPONENTS = 170;
-const HEAD_SCALE = 2.5;
 const NEIGHBORS_PER_WORD = 10;
-// Decode each signed byte exactly as the word projection does, including Float32 rounding.
-const nativeWeight = Float32Array.from({ length: 256 }, (_, i) =>
-  Math.fround((i - 128) / 127) * HEAD_SCALE);
+const SCORE_ROW_BYTES = HEAD_COMPONENTS * Float32Array.BYTES_PER_ELEMENT;
 let vocabularyPromise;
 let neighborIndexPromise;
 
 function dataUrl(name) {
-  const base = new URL((import.meta.env?.BASE_URL ?? './') + 'words/', document.baseURI);
-  return new URL(name, base);
+  return new URL((import.meta.env?.BASE_URL ?? './') + 'words/' + name, document.baseURI);
 }
 
 async function loadVocabulary() {
-  const [wordsFile, controlsFile] = await Promise.all([
+  const [wordsFile, manifestFile] = await Promise.all([
     fetch(dataUrl('words.json')),
-    fetch(dataUrl('controls.bin')),
+    fetch(dataUrl('manifest.json')),
   ]);
-  if (!wordsFile.ok || !controlsFile.ok) throw new Error('Vocabulary download failed.');
-  const [words, packed] = await Promise.all([wordsFile.json(), controlsFile.arrayBuffer()]);
-  if (!Array.isArray(words) || !words.length || packed.byteLength !== words.length * HEAD_COMPONENTS) {
+  if (!wordsFile.ok || !manifestFile.ok) throw new Error('Vocabulary download failed.');
+  const [words, manifest] = await Promise.all([wordsFile.json(), manifestFile.json()]);
+  const cutoffs = manifest.scalePerAxis;
+  if (!Array.isArray(words) || words.length !== manifest.wordCount || !words.length ||
+      manifest.controls !== HEAD_COMPONENTS || !Array.isArray(cutoffs) || cutoffs.length !== HEAD_COMPONENTS ||
+      !cutoffs.every(value => Number.isFinite(value) && value > 0)) {
     throw new Error('Invalid vocabulary data.');
   }
   return {
     words,
     rows: new Map(words.map((word, row) => [word, row])),
-    controls: new Int8Array(packed),
+    fullScores: null,
+    cutoffs,
   };
+}
+
+async function loadScores(vocabulary, row) {
+  const start = row * HEAD_COMPONENTS;
+  if (!vocabulary.fullScores) {
+    const first = row * SCORE_ROW_BYTES;
+    const last = first + SCORE_ROW_BYTES - 1;
+    const total = vocabulary.words.length * SCORE_ROW_BYTES;
+    const response = await fetch(dataUrl('scores.bin'), { headers: { Range: `bytes=${first}-${last}` } });
+    if (!response.ok) throw new Error('Could not load word scores. Try again.');
+    const packed = await response.arrayBuffer();
+    if (response.status === 206) {
+      if (response.headers.get('Content-Range') !== `bytes ${first}-${last}/${total}` ||
+          packed.byteLength !== SCORE_ROW_BYTES) throw new Error('Invalid word score row.');
+      return new Float32Array(packed);
+    }
+    // Static hosts that ignore byte ranges send the full table. Reuse it for later lookups.
+    if (packed.byteLength !== total) throw new Error('Invalid word score table.');
+    vocabulary.fullScores = new Float32Array(packed);
+  }
+  return vocabulary.fullScores.subarray(start, start + HEAD_COMPONENTS);
 }
 
 function getVocabulary() {
@@ -37,20 +58,14 @@ function getVocabulary() {
   return vocabularyPromise;
 }
 
-function weightsForRow(controls, row) {
-  const start = row * HEAD_COMPONENTS;
-  return Float32Array.from(controls.subarray(start, start + HEAD_COMPONENTS),
-    value => nativeWeight[128 + value]);
-}
-
 export async function lookupWord(text) {
   const word = text.trim().toLowerCase();
   if (!word || /\s/u.test(word)) throw new Error('Enter one word.');
 
-  const { rows, controls } = await getVocabulary();
-  const row = rows.get(word);
+  const vocabulary = await getVocabulary();
+  const row = vocabulary.rows.get(word);
   if (row === undefined) throw new Error('Word outside the 50,000-word vocabulary.');
-  return { word, weights: weightsForRow(controls, row) };
+  return { word, scores: await loadScores(vocabulary, row), cutoffs: vocabulary.cutoffs };
 }
 
 async function loadNeighborIndex(wordCount) {

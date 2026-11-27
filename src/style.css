@@ -53,6 +53,7 @@ button:focus-visible, .mast a:focus-visible { outline: 1px solid var(--accent); 
 }
 .add span::before { width: 100%; height: 2px; }
 .add span::after { width: 2px; height: 100%; }
+.icon-button { color: var(--subtle); }
 .add:hover, .add:focus-visible, .icon-button:hover,
 .submit-word:hover, .menu-option:enabled:hover, .word-option:hover { color: var(--accent); }
 
@@ -73,16 +74,15 @@ button:focus-visible, .mast a:focus-visible { outline: 1px solid var(--accent); 
 .word > span { overflow: hidden; text-overflow: ellipsis; }
 .portrait-heading .icon-button {
   display: grid; place-items: center; flex: none; width: 26px; height: 28px;
-  margin-inline-start: auto; padding: 5px; color: var(--subtle);
+  margin-inline-start: auto; padding: 5px;
 }
-.portrait-heading .icon-button:hover { color: var(--accent); }
 .portrait-heading svg {
   width: 15px; height: 15px; fill: none; stroke: currentColor;
   stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round;
 }
 .remove {
   grid-area: 1 / 2; align-self: center; margin: 3px 7px 0 0;
-  font-size: 20px; color: var(--subtle); padding: 1px 6px;
+  font-size: 20px; padding: 1px 6px;
 }
 .slot:not(:hover) :is(.replay, .remove):not(:focus-visible) { opacity: 0; }
 .portrait canvas { grid-area: 2 / 1 / 3 / -1; display: block; width: 100%; height: 100%; min-height: 0; min-width: 0; }
@@ -94,11 +94,10 @@ button:focus-visible, .mast a:focus-visible { outline: 1px solid var(--accent); 
   border: 0; background: var(--bg); color: var(--text);
 }
 .picker[open] { display: flex; align-items: center; justify-content: center; flex-direction: column; }
-.picker .icon-button { position: absolute; bottom: 9px; padding: 8px; color: var(--subtle); font-size: 14px; }
+.picker .icon-button { position: absolute; bottom: 9px; padding: 8px; font-size: 14px; }
 .picker .back { left: 7px; }
 .picker .close { right: 7px; }
 .picker .back[hidden] ~ .close { right: 50%; transform: translateX(50%); }
-.picker .icon-button:hover { color: var(--accent); }
 .entry, .transform-entry, .choices, .source-list, .neighbor-list { width: min(100%, 16em); }
 .entry { display: flex; align-items: center; gap: 4px; border-bottom: 1px solid var(--text); }
 .word-input {
