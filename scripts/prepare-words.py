@@ -17,9 +17,9 @@ WORD_COUNT = 50_000
 DIMENSIONS = 300
 CONTROLS = 170
 NEIGHBORS = 10
-WORD = re.compile(r"[a-z]+(?:[-'][a-z]+)*")
-WORDS_SHA256 = "0a31abf0d738c5972a5f0ee767bdf019ec3953847fe9ddea2dc3296dada2f169"
-RAW_VECTORS_SHA256 = "1950565ec5e4263feaab14daca38494e657dcab6143461056cd2f16ffb041c6a"
+WORD = re.compile(r"[A-Za-z]+(?:[-'][A-Za-z]+)*")
+WORDS_SHA256 = "8030866ddd447c1f15f566e37f890c62e08e9c00fb69dd1be8bb65a6a3bf3769"
+RAW_VECTORS_SHA256 = "977f57581629d4f5bcb4bfc5fa33093c39e180643ced69a039c414288bbdb461"
 
 
 def read_source(vocabulary_path, vectors_path):
@@ -100,7 +100,7 @@ def build(vocabulary, vectors, output):
         "wordCount": WORD_COUNT,
         "dimensions": DIMENSIONS,
         "controls": CONTROLS,
-        "vocabulary": "First 50,000 lowercase ASCII single-word entries in source order, including internal hyphens and apostrophes.",
+        "vocabulary": "First 50,000 ASCII single-word entries in source order, preserving capitalization and allowing internal hyphens and apostrophes.",
         "projection": "L2-normalize each embedding, center across the vocabulary, project onto the top 170 principal components, orient each component's largest-magnitude loading positively.",
         "controlScale": "For each axis, divide the PCA score by its 95th percentile of absolute scores, clip to [-1, 1], and multiply by 2.5.",
         "scalePerAxis": cutoffs.tolist(),

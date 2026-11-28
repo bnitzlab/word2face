@@ -19,16 +19,21 @@ test('algebra neighbours match the original 300-dimensional vectors', async t =>
     return new Response(await readFile(new URL('../public/words/' + filename, import.meta.url)));
   };
 
-  const kingNeighbors = ['kings', 'queen', 'monarch', 'prince', 'sultan', 'ruler', 'princes', 'throne', 'royal', 'kingdom'];
+  const kingNeighbors = ['kings', 'queen', 'monarch', 'prince', 'ruler', 'princes', 'throne', 'royal', 'kingdom', 'princess'];
   assert.deepEqual(await getNeighbors('king'), kingNeighbors);
   assert.deepEqual(await getNeighbors(await lookupWord('king')), kingNeighbors);
+  assert.equal((await lookupWord(' China ')).word, 'China');
+  assert.equal((await lookupWord('china')).word, 'china');
+  assert.equal((await lookupWord('CHiNA')).word, 'China');
+  assert.deepEqual(await getNeighbors('CHiNA'), await getNeighbors('China'));
+  assert.notDeepEqual(await getNeighbors('China'), await getNeighbors('china'));
 
   // Expected rankings were calculated independently from the pinned source with NumPy.
   const cases = [
-    [['king', 'man', 'woman'], ['-', '+'], ['queen', 'monarch', 'princess', 'prince', 'kings', 'queens', 'sultan', 'monarchy', 'throne', 'royal']],
-    [['king', 'queen', ''], ['+', '+'], ['monarch', 'kings', 'princess', 'queens', 'prince', 'royal', 'princes', 'throne', 'royals', 'ruler']],
-    [['king', 'man', ''], ['-', '+'], ['kings', 'queen', 'monarch', 'kingdom', 'princes', 'monarchy', 'sultan', 'throne', 'royal', 'thrones']],
-    [['king', 'man', 'woman'], ['-', '-'], ['kings', 'kingdom', 'ceo', 'thrones', 'kingdoms', 'princes', 'mailto', 'yearend', 'royalty', 'md']],
+    [['king', 'man', 'woman'], ['-', '+'], ['queen', 'monarch', 'princess', 'prince', 'kings', 'queens', 'monarchy', 'throne', 'royal', 'ruler']],
+    [['king', 'queen', ''], ['+', '+'], ['monarch', 'kings', 'princess', 'queens', 'prince', 'royal', 'princes', 'Queen', 'throne', 'royals']],
+    [['king', 'man', ''], ['-', '+'], ['kings', 'queen', 'monarch', 'kingdom', 'princes', 'monarchy', 'throne', 'royal', 'queens', 'royals']],
+    [['king', 'man', 'woman'], ['-', '-'], ['kings', 'RPM', 'kingdom', 'Sarawak', 'princes', 'PTR', 'HM', 'VI', 'royalty', 'reined']],
     [['king', 'man', 'man'], ['-', '+'], kingNeighbors],
   ];
   const first = await calculateAlgebra(cases[0][0], cases[0][1]);
@@ -37,6 +42,16 @@ test('algebra neighbours match the original 300-dimensional vectors', async t =>
   for (const [words, operators, expected] of cases) {
     const result = await calculateAlgebra(words, operators);
     assert.deepEqual(await getNeighbors(result), expected, result.word);
+  }
+  for (const [a, b, c, expected] of [
+    ['Paris', 'France', 'Spain', 'Madrid'],
+    ['Tokyo', 'Japan', 'China', 'Beijing'],
+    ['Rome', 'Italy', 'Greece', 'Athens'],
+    ['pizza', 'Italy', 'Japan', 'sushi'],
+  ]) {
+    const result = await calculateAlgebra([a, b, c], ['-', '+']);
+    assert.equal(result.word, `${a} − ${b} + ${c}`);
+    assert.equal((await getNeighbors(result))[0], expected, result.word);
   }
   assert.equal(embeddingRequests, 2, 'Retry a failed download and reuse the successful vector table');
   const zero = await calculateAlgebra(['king', 'king', ''], ['-', '+']);

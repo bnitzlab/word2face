@@ -4,7 +4,7 @@ Turn an English word into a 3D-render of a human face.
 
 ## Word vectors
 
-Use the pretrained Google News Word2Vec model, which contains 300-dimensional embeddings for 3 million words and phrases. For this project, take the first 50,000 entries in source order that match `[a-z]+(?:[-'][a-z]+)*` in full. This admits lowercase ASCII words with internal hyphens or apostrophes. Trim and lowercase input before lookup. [Vocabulary and vectors on Hugging Face](https://huggingface.co/small-text/word2vec-google-news-300/tree/db1c0ec90f4f3a288234eb310fcc133462c3a310)
+Use the pretrained Google News Word2Vec model, which contains 300-dimensional embeddings for 3 million words and phrases. For this project, take the first 50,000 entries in source order that match `[A-Za-z]+(?:[-'][A-Za-z]+)*` in full. Preserve capitalization and allow internal hyphens or apostrophes. Trim input and prefer an exact match. If there is no exact match, use the first case-insensitive match in source order. [Vocabulary and vectors on Hugging Face](https://huggingface.co/small-text/word2vec-google-news-300/tree/db1c0ec90f4f3a288234eb310fcc133462c3a310)
 
 Across the 50,000 extracted raw embeddings, the observed values span **−2.453125 to 2.84375**.
 
@@ -28,14 +28,14 @@ The first issue that we face (no pun intended) relates to dimensionality. Google
 
 | PCA axis | Score for `king` | Axis cutoff | Face control | Control weight (approx.) |
 | --- | ---: | ---: | --- | ---: |
-| PC1 | +0.1636 | 0.2817 | `head_000` | +1.45 |
-| PC2 | −0.1061 | 0.2705 | `head_001` | −0.98 |
-| PC3 | −0.0483 | 0.2514 | `head_002` | −0.48 |
-| PC10 | −0.2484 | 0.1943 | `head_009` | −2.50 |
+| PC1 | +0.1399 | 0.3528 | `head_000` | +0.99 |
+| PC2 | +0.1379 | 0.2502 | `head_001` | +1.38 |
+| PC3 | +0.0860 | 0.2574 | `head_002` | +0.84 |
+| PC56 | −0.1520 | 0.1205 | `head_055` | −2.50 |
 
-For PC1, the control weight is `2.5 × 0.1636 / 0.2817 ≈ 1.45`.
+For PC1, the control weight is `2.5 × 0.1399 / 0.3528 ≈ 0.99`.
 
-For PC10, the 95th-percentile cutoff means that about 95% of words score between −0.1943 and +0.1943. The PCA score for `king` is −0.2484, placing it among the roughly 5% outside that interval. Scaling gives `2.5 × (−0.2484 / 0.1943) ≈ −3.20`, so we cap the weight for `head_009` at −2.50.
+For PC56, the 95th-percentile cutoff means that about 95% of words score between −0.1205 and +0.1205. The PCA score for `king` is −0.1520, placing it among the roughly 5% outside that interval. Scaling gives `2.5 × (−0.1520 / 0.1205) ≈ −3.15`, so we cap the weight for `head_055` at −2.50.
 
 ## Neighbours
 

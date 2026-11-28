@@ -26,9 +26,17 @@ async function loadVocabulary() {
       !projectedMean.every(Number.isFinite)) {
     throw new Error('Invalid vocabulary data.');
   }
+  const rows = new Map();
+  const foldedRows = new Map();
+  for (const [row, word] of words.entries()) {
+    rows.set(word, row);
+    const folded = word.toLowerCase();
+    if (!foldedRows.has(folded)) foldedRows.set(folded, row);
+  }
   return {
     words,
-    rows: new Map(words.map((word, row) => [word, row])),
+    rows,
+    foldedRows,
     fullScores: null,
     cutoffs,
     projectedMean,
@@ -64,14 +72,19 @@ function getVocabulary() {
   return vocabularyPromise;
 }
 
+function findRow({ rows, foldedRows }, word) {
+  const row = rows.get(word) ?? foldedRows.get(word.toLowerCase());
+  if (row === undefined) throw new Error('Word outside the 50,000-word vocabulary.');
+  return row;
+}
+
 export async function lookupWord(text) {
-  const word = text.trim().toLowerCase();
+  const word = text.trim();
   if (!word || /\s/u.test(word)) throw new Error('Enter one word.');
 
   const vocabulary = await getVocabulary();
-  const row = vocabulary.rows.get(word);
-  if (row === undefined) throw new Error('Word outside the 50,000-word vocabulary.');
-  return { word, scores: await loadScores(vocabulary, row), cutoffs: vocabulary.cutoffs };
+  const row = findRow(vocabulary, word);
+  return { word: vocabulary.words[row], scores: await loadScores(vocabulary, row), cutoffs: vocabulary.cutoffs };
 }
 
 export async function calculateAlgebra(texts, operators) {
@@ -170,10 +183,9 @@ async function loadNeighborIndex(wordCount) {
 export async function getNeighbors(source) {
   const vocabulary = await getVocabulary();
   if (source.isAlgebra) return getAlgebraNeighbors(source, vocabulary);
-  const { words, rows } = vocabulary;
+  const { words } = vocabulary;
   const text = typeof source === 'string' ? source : source.word;
-  const row = rows.get(text.trim().toLowerCase());
-  if (row === undefined) throw new Error('Word outside the 50,000-word vocabulary.');
+  const row = findRow(vocabulary, text.trim());
   neighborIndexPromise ??= loadNeighborIndex(words.length).catch(error => {
     neighborIndexPromise = undefined;
     throw error;
