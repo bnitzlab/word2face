@@ -1,5 +1,5 @@
 import { loadModel } from './gnm-deform.js';
-import { getNeighbors, lookupWord } from './words.js';
+import { calculateAlgebra, getNeighbors, lookupWord } from './words.js';
 
 const board = document.querySelector('.board');
 const template = document.querySelector('#slot-template');
@@ -9,12 +9,17 @@ const input = form.querySelector('input');
 const transformForm = picker.querySelector('.transform-entry');
 const fromInput = transformForm.elements.namedItem('from');
 const toInput = transformForm.elements.namedItem('to');
+const algebraForm = picker.querySelector('.algebra-entry');
+const algebraInputs = ['a', 'b', 'c'].map(name => algebraForm.elements.namedItem(name));
+const algebraOperators = ['first-operator', 'second-operator'].map(name => algebraForm.elements.namedItem(name));
+const operatorMenus = Array.from(algebraForm.querySelectorAll('.operator-menu'));
 const status = picker.querySelector('.status');
 const back = picker.querySelector('.back');
 const choices = picker.querySelector('.choices');
 const enterChoice = choices.querySelector('.enter-choice');
 const neighborChoice = choices.querySelector('.neighbor-choice');
 const transformChoice = choices.querySelector('.transform-choice');
+const algebraChoice = choices.querySelector('.algebra-choice');
 const sources = picker.querySelector('.source-list');
 const neighbors = picker.querySelector('.neighbor-list');
 
@@ -44,6 +49,32 @@ const slots = Array.from({ length: 4 }, (_, index) => {
 let activeSlot = null;
 let selectionVersion = 0;
 let neighborSource = '';
+let neighborSources = new Map();
+
+function closeOperatorMenus() {
+  for (const menu of operatorMenus) {
+    menu.hidden = true;
+    menu.previousElementSibling.setAttribute('aria-expanded', 'false');
+  }
+}
+
+function openOperatorMenu(toggle) {
+  closeOperatorMenus();
+  const menu = toggle.nextElementSibling;
+  menu.hidden = false;
+  toggle.setAttribute('aria-expanded', 'true');
+  menu.querySelector('[aria-checked="true"]').focus();
+}
+
+function setOperator(toggle, value) {
+  toggle.value = value;
+  toggle.textContent = value === '+' ? '+' : '−';
+  const position = toggle.name === 'first-operator' ? 'First' : 'Second';
+  toggle.setAttribute('aria-label', position + ' operator: ' + (value === '+' ? 'add' : 'subtract'));
+  for (const option of toggle.nextElementSibling.children) {
+    option.setAttribute('aria-checked', String(option.value === value));
+  }
+}
 
 function playPortrait(slot) {
   slot.renderer.update(slot.target, slot.source);
@@ -68,7 +99,7 @@ function resetEntry() {
   selectionVersion++;
   status.textContent = '';
   status.classList.remove('error');
-  for (const field of [input, fromInput, toInput]) field.removeAttribute('aria-invalid');
+  for (const field of [input, fromInput, toInput, ...algebraInputs]) field.removeAttribute('aria-invalid');
 }
 
 function showError(error) {
@@ -85,8 +116,9 @@ function wordButton(word) {
 }
 
 function showPanel(panel, label, focus) {
+  closeOperatorMenus();
   resetEntry();
-  for (const item of [choices, form, sources, neighbors, transformForm]) item.hidden = item !== panel;
+  for (const item of [choices, form, sources, neighbors, transformForm, algebraForm]) item.hidden = item !== panel;
   back.hidden = panel === choices;
   picker.setAttribute('aria-label', label);
   if (!picker.open) picker.show();
@@ -98,16 +130,16 @@ function showChoices(focus = enterChoice) {
 }
 
 function chooseSource() {
-  const words = [...new Set(slots.filter(slot => slot.target).map(slot => slot.target.word))];
-  sources.replaceChildren(...words.map(wordButton));
+  neighborSources = new Map(slots.filter(slot => slot.target).map(slot => [slot.target.word, slot.target]));
+  sources.replaceChildren(...Array.from(neighborSources.keys(), wordButton));
   const previous = Array.from(sources.children).find(button => button.textContent === neighborSource);
   showPanel(sources, neighborChoice.textContent, previous || sources.firstElementChild);
 }
 
 async function showNeighbors(source) {
-  neighborSource = source;
+  neighborSource = source.word;
   neighbors.replaceChildren();
-  showPanel(neighbors, 'Neighbours of ' + source, back);
+  showPanel(neighbors, 'Neighbours of ' + source.word, back);
   const version = selectionVersion;
   status.textContent = 'Loading neighbours…';
   try {
@@ -130,10 +162,13 @@ function openPicker(slot) {
   neighborChoice.disabled = !slots.some(placed => placed.target);
   form.reset();
   transformForm.reset();
+  algebraForm.reset();
+  algebraOperators.forEach((toggle, index) => setOperator(toggle, index === 0 ? '-' : '+'));
   showChoices();
 }
 
 function closePicker(focusTarget = activeSlot.add) {
+  closeOperatorMenus();
   selectionVersion++;
   activeSlot = null;
   picker.close();
@@ -145,12 +180,15 @@ async function placeWord(targetText, sourceText) {
   const version = selectionVersion;
   const slot = activeSlot;
   const manualPair = !transformForm.hidden;
+  const algebra = !algebraForm.hidden;
   let field = manualPair ? fromInput : null;
   try {
     status.textContent = 'Loading word…';
     const source = sourceText === undefined ? null : await lookupWord(sourceText);
     field = manualPair ? toInput : form.hidden ? null : input;
-    const target = await lookupWord(targetText);
+    const target = algebra
+      ? await calculateAlgebra(algebraInputs.map(field => field.value), algebraOperators.map(field => field.value))
+      : await lookupWord(targetText);
     if (version !== selectionVersion) return;
     field = null;
     if (!slot.renderer) {
@@ -172,6 +210,7 @@ async function placeWord(targetText, sourceText) {
     } else {
       slot.label.textContent = target.word;
     }
+    slot.label.classList.toggle('algebra-label', algebra);
     slot.source = source;
     slot.target = target;
     playPortrait(slot);
@@ -184,6 +223,7 @@ async function placeWord(targetText, sourceText) {
   } catch (error) {
     if (version !== selectionVersion) return;
     showError(error);
+    if (algebra && error.termIndex !== undefined) field = algebraInputs[error.termIndex];
     if (field) {
       field.setAttribute('aria-invalid', 'true');
       field.focus();
@@ -201,16 +241,20 @@ picker.addEventListener('submit', event => {
     return;
   }
   if (event.target === transformForm) void placeWord(toInput.value, fromInput.value);
+  else if (event.target === algebraForm) void placeWord();
   else void placeWord(input.value);
 });
 picker.addEventListener('input', resetEntry);
+picker.addEventListener('change', resetEntry);
 enterChoice.addEventListener('click', () => showPanel(form, 'Enter a word', input));
 neighborChoice.addEventListener('click', chooseSource);
 transformChoice.addEventListener('click', () => showPanel(transformForm, 'From x to y', fromInput));
+algebraChoice.addEventListener('click', () => showPanel(algebraForm, 'Word algebra', algebraInputs[0]));
 back.addEventListener('click', () => {
   if (!neighbors.hidden) chooseSource();
   else if (!sources.hidden) showChoices(neighborChoice);
   else if (!transformForm.hidden) showChoices(transformChoice);
+  else if (!algebraForm.hidden) showChoices(algebraChoice);
   else showChoices();
 });
 picker.querySelector('.close').addEventListener('click', () => closePicker());
@@ -221,11 +265,60 @@ document.addEventListener('keydown', event => {
 });
 sources.addEventListener('click', event => {
   const button = event.target.closest('button');
-  if (button) void showNeighbors(button.textContent);
+  if (button) void showNeighbors(neighborSources.get(button.textContent));
 });
 neighbors.addEventListener('click', event => {
   const button = event.target.closest('button');
   if (button) void placeWord(button.textContent);
+});
+
+algebraForm.addEventListener('click', event => {
+  const toggle = event.target.closest('.operator-toggle');
+  if (toggle) {
+    if (toggle.getAttribute('aria-expanded') === 'true') closeOperatorMenus();
+    else openOperatorMenu(toggle);
+  }
+  const option = event.target.closest('.operator-option');
+  if (option) {
+    const control = option.parentElement.previousElementSibling;
+    setOperator(control, option.value);
+    resetEntry();
+    closeOperatorMenus();
+    control.focus();
+  }
+});
+
+algebraForm.addEventListener('keydown', event => {
+  const toggle = event.target.closest('.operator-toggle');
+  if (toggle && ['ArrowDown', 'ArrowUp'].includes(event.key)) {
+    event.preventDefault();
+    openOperatorMenu(toggle);
+  }
+  const menu = event.target.closest('.operator-menu');
+  if (!menu) return;
+  if (event.key === 'Escape') {
+    event.preventDefault();
+    event.stopPropagation();
+    closeOperatorMenus();
+    menu.previousElementSibling.focus();
+  } else if (event.key === 'Tab') {
+    closeOperatorMenus();
+    menu.previousElementSibling.focus();
+  } else if (['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(event.key)) {
+    event.preventDefault();
+    const options = Array.from(menu.children);
+    const index = options.indexOf(document.activeElement);
+    const next = event.key === 'Home' ? 0 : event.key === 'End' ? options.length - 1
+      : (index + (event.key === 'ArrowDown' ? 1 : -1) + options.length) % options.length;
+    options[next].focus();
+  }
+});
+
+document.addEventListener('pointerdown', event => {
+  if (!event.target.closest('.operator')) closeOperatorMenus();
+});
+algebraForm.addEventListener('focusout', event => {
+  if (!event.relatedTarget?.closest('.operator')) closeOperatorMenus();
 });
 
 picker.addEventListener('keydown', event => {

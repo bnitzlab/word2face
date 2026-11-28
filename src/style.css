@@ -72,6 +72,7 @@ button:focus-visible, .mast a:focus-visible { outline: 1px solid var(--accent); 
 }
 .word:has(> span) { display: inline-flex; align-items: center; gap: .25em; }
 .word > span { overflow: hidden; text-overflow: ellipsis; }
+.word.algebra-label { white-space: normal; overflow-wrap: anywhere; }
 .portrait-heading .icon-button {
   display: grid; place-items: center; flex: none; width: 26px; height: 28px;
   margin-inline-start: auto; padding: 5px;
@@ -93,7 +94,10 @@ button:focus-visible, .mast a:focus-visible { outline: 1px solid var(--accent); 
   max-width: none; max-height: none; margin: 0; padding: 42px 12px;
   border: 0; background: var(--bg); color: var(--text);
 }
-.picker[open] { display: flex; align-items: center; justify-content: center; flex-direction: column; }
+.picker[open] {
+  display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, max-content) 0;
+  align-content: center; justify-items: center;
+}
 .picker .icon-button { position: absolute; bottom: 9px; padding: 8px; font-size: 14px; }
 .picker .back { left: 7px; }
 .picker .close { right: 7px; }
@@ -113,6 +117,25 @@ button:focus-visible, .mast a:focus-visible { outline: 1px solid var(--accent); 
 }
 .transform-entry .word-input { border-bottom: 1px solid var(--text); }
 .transform-entry .word-input:focus { border-color: var(--accent); }
+.algebra-entry {
+  width: min(100%, 32em); display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr) auto minmax(0, 1fr) auto;
+  align-items: center; gap: 4px;
+}
+.algebra-entry .word-input { border-bottom: 1px solid var(--text); }
+.algebra-entry .word-input:focus { border-color: var(--accent); }
+.algebra-entry .word-input::placeholder { color: var(--subtle); opacity: 1; }
+.operator { position: relative; font-size: clamp(16px, 2vw, 23px); }
+.operator-toggle { width: 1.6em; min-height: 36px; padding: 6px 0; color: var(--text); }
+.operator-toggle:focus-visible { outline: none; text-decoration: underline; text-underline-offset: .3em; }
+.operator-menu {
+  position: absolute; top: 100%; left: 50%; transform: translateX(-50%); z-index: 2;
+  display: grid; width: 2.4em; padding: 3px; border: 1px solid var(--subtle); background: var(--bg);
+}
+.operator-option { min-height: 36px; padding: 3px; color: var(--subtle); }
+.operator-option[aria-checked="true"] { color: var(--text); background: #20241f; }
+.operator-option:hover, .operator-option:focus-visible { color: var(--text); background: #2b3029; }
+.operator-option:focus-visible { outline: 1px solid var(--subtle); outline-offset: -1px; }
 .submit-word { color: var(--subtle); font-size: 21px; min-width: 30px; min-height: 36px; }
 .choices, .source-list, .neighbor-list { display: grid; min-height: 0; overflow-y: auto; }
 .menu-option, .word-option {
@@ -121,7 +144,10 @@ button:focus-visible, .mast a:focus-visible { outline: 1px solid var(--accent); 
 }
 .menu-option:disabled { color: var(--subtle); opacity: .65; cursor: default; }
 .menu-option:focus-visible, .word-option:focus-visible { outline-offset: -1px; color: var(--accent); }
-.status { width: min(100%, 16rem); margin: 8px 0 0; font-size: 13px; line-height: 1.4; color: var(--subtle); }
+.status {
+  grid-row: 2; align-self: start; width: min(100%, 16rem); margin: 8px 0 0;
+  font-size: 13px; line-height: 1.4; color: var(--subtle);
+}
 .status:empty { display: none; }
 .status.error { color: #e5bb9d; }
 
@@ -139,6 +165,13 @@ button:focus-visible, .mast a:focus-visible { outline: 1px solid var(--accent); 
   .picker { padding-inline: 8px; }
   .submit-word { min-width: 24px; }
   .word-input { font-size: 16px; }
+  .algebra-entry { grid-template-columns: auto minmax(0, 1fr) auto; width: min(100%, 16em); gap: 6px 4px; }
+  .algebra-entry [name="a"] { grid-area: 1 / 2; }
+  .algebra-entry [data-operator="first"] { grid-area: 2 / 1; }
+  .algebra-entry [name="b"] { grid-area: 2 / 2; }
+  .algebra-entry [data-operator="second"] { grid-area: 3 / 1; }
+  .algebra-entry [name="c"] { grid-area: 3 / 2; }
+  .algebra-entry .submit-word { grid-area: 3 / 3; }
 }
 @media (pointer: coarse) {
   .remove, .submit-word { min-width: 34px; }

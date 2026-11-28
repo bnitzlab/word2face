@@ -44,6 +44,7 @@
       <button class="menu-option enter-choice" type="button">Enter a word</button>
       <button class="menu-option neighbor-choice" type="button" disabled>Choose a neighbour of</button>
       <button class="menu-option transform-choice" type="button">From x to y</button>
+      <button class="menu-option algebra-choice" type="button">Word algebra</button>
     </div>
     <form class="entry" novalidate hidden>
       <input class="word-input" aria-label="Word" aria-describedby="entry-status" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="go" required>
@@ -56,6 +57,26 @@
       <span aria-hidden="true">→</span>
       <input class="word-input" name="to" type="text" aria-label="To" aria-describedby="entry-status" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="go" required>
       <button class="submit-word" type="submit" aria-label="Create transformation">↵</button>
+    </form>
+    <form class="algebra-entry" novalidate hidden>
+      <input class="word-input" name="a" type="text" aria-label="First word" aria-describedby="entry-status" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="next" required>
+      <div class="operator" data-operator="first">
+        <button class="operator-toggle" name="first-operator" type="button" value="-" aria-label="First operator: subtract" aria-haspopup="menu" aria-expanded="false" aria-controls="first-operator-menu">−</button>
+        <div class="operator-menu" id="first-operator-menu" role="menu" aria-label="First operator" hidden>
+          <button class="operator-option" type="button" role="menuitemradio" aria-label="Add" aria-checked="false" value="+">+</button>
+          <button class="operator-option" type="button" role="menuitemradio" aria-label="Subtract" aria-checked="true" value="-">−</button>
+        </div>
+      </div>
+      <input class="word-input" name="b" type="text" aria-label="Second word" aria-describedby="entry-status" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="next" required>
+      <div class="operator" data-operator="second">
+        <button class="operator-toggle" name="second-operator" type="button" value="+" aria-label="Second operator: add" aria-haspopup="menu" aria-expanded="false" aria-controls="second-operator-menu">+</button>
+        <div class="operator-menu" id="second-operator-menu" role="menu" aria-label="Second operator" hidden>
+          <button class="operator-option" type="button" role="menuitemradio" aria-label="Add" aria-checked="true" value="+">+</button>
+          <button class="operator-option" type="button" role="menuitemradio" aria-label="Subtract" aria-checked="false" value="-">−</button>
+        </div>
+      </div>
+      <input class="word-input" name="c" type="text" aria-label="Third word (optional)" aria-describedby="entry-status" placeholder="optional" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="go">
+      <button class="submit-word" type="submit" aria-label="Calculate algebra">↵</button>
     </form>
     <p class="status" id="entry-status" role="status"></p>
   </dialog>

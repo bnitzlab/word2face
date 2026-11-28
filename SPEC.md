@@ -46,3 +46,7 @@ To find the neighbours of a word, we rank the other 49,999 words by cosine simil
 Use the unit vectors `u_x` and `u_y` for words `x` and `y` from step 1, before centering. The straight line between them is `v(t) = (1 − t) × u_x + t × u_y`, where `t` runs from 0 to 1.
 
 To get the face at any point, subtract the vocabulary mean `μ` directly from `v(t)`, project onto the 170 fitted PCA axes, and apply the same per-axis scaling and clipping as for a vocabulary word. Halfway from `king` to `queen`, the face therefore comes from the average of their two normalized word vectors.
+
+## Algebra
+
+**Word algebra** accepts `a ± b` or `a ± b ± c`. Combine the unit word vectors before centering, without normalizing the result again. Subtract the vocabulary mean once, project onto the same PCA axes, then apply the usual per-axis scaling and clipping. Display the expression as the portrait label; the resulting vector need not correspond to a vocabulary word.
