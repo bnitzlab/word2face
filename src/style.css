@@ -32,6 +32,7 @@ button:focus-visible, .mast a:focus-visible { outline: 1px solid var(--accent); 
 .mast-about { grid-column: 3; justify-self: end; }
 .repo-link { display: grid; place-items: center; width: 32px; height: 32px; }
 .about-copy { max-width: 52ch; margin: clamp(32px, 8vh, 80px) auto; padding-inline: 7px; line-height: 1.65; }
+.about-copy a { color: var(--accent); }
 
 .board {
   padding: 1px;
